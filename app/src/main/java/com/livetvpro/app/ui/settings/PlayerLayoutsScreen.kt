@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DataSaverOn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -36,11 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.livetvpro.app.R
 import com.livetvpro.app.data.local.PreferencesManager
+import com.livetvpro.app.ui.appearance.IconSwitchPreferenceRow
 import com.livetvpro.app.ui.appearance.MultiChoiceSegmentedButton
 import com.livetvpro.app.ui.appearance.PreferenceCard
 import com.livetvpro.app.ui.appearance.PreferenceDivider
 import com.livetvpro.app.ui.appearance.PreferenceSectionHeader
-import com.livetvpro.app.ui.appearance.SwitchPreferenceCard
 import com.livetvpro.app.ui.appearance.SwitchPreferenceRow
 import com.livetvpro.app.ui.player.compose.PlayerControlsContent
 
@@ -230,15 +232,18 @@ fun PlayerLayoutsScreen(preferencesManager: PreferencesManager) {
         item { PreferenceSectionHeader(title = "Quality") }
 
         item {
-            SwitchPreferenceCard(
-                    title   = "Force Lowest Quality",
-                    summary = "Always play the lowest available quality to save data",
-                    checked = forceLowestQuality,
-                    onCheckedChange = {
-                        forceLowestQuality = it
-                        preferencesManager.setForceLowestQualityEnabled(it)
-                    },
+            PreferenceCard(contentTopPadding = 0.dp, contentBottomPadding = 0.dp) {
+                IconSwitchPreferenceRow(
+                        icon    = Icons.Filled.DataSaverOn,
+                        title   = "Force Lowest Quality",
+                        summary = "Always play the lowest available quality to save data",
+                        checked = forceLowestQuality,
+                        onCheckedChange = {
+                            forceLowestQuality = it
+                            preferencesManager.setForceLowestQualityEnabled(it)
+                        },
                 )
+            }
         }
 
         item { Spacer(modifier = Modifier.height(24.dp)) }

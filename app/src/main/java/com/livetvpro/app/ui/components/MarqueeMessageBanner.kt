@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +23,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.livetvpro.app.R
 
@@ -73,17 +71,18 @@ fun MarqueeMessageBanner(
                     .fillMaxHeight(),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Text(
+                SafeMarqueeText(
                     text = text,
-                    maxLines = 1,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .marqueeIf(true, velocity = 60.dp)
                         .padding(start = 8.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     fontFamily = BergenSans,
                     color = MaterialTheme.colorScheme.onSurface,
-                    overflow = TextOverflow.Clip,
+                    velocity = 60.dp,
+                    initialDelayMillis = 0,
+                    repeatDelayMillis = 0,
+                    alwaysScroll = true,
                 )
                 Box(
                     modifier = Modifier

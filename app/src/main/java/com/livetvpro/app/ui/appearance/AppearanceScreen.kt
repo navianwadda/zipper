@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -137,15 +140,18 @@ fun AppearanceScreen(
         item { PreferenceSectionHeader(title = "Live Events") }
 
         item {
-            SwitchPreferenceCard(
-                    title   = "Show category counts",
-                    summary = "Show the number of events on each category tile",
-                    checked = showCategoryCounts,
-                    onCheckedChange = {
-                        showCategoryCounts = it
-                        preferencesManager.setShowCategoryCountsEnabled(it)
-                    },
+            PreferenceCard(contentTopPadding = 0.dp, contentBottomPadding = 0.dp) {
+                IconSwitchPreferenceRow(
+                        icon    = Icons.Filled.Numbers,
+                        title   = "Show category counts",
+                        summary = "Show the number of events on each category tile",
+                        checked = showCategoryCounts,
+                        onCheckedChange = {
+                            showCategoryCounts = it
+                            preferencesManager.setShowCategoryCountsEnabled(it)
+                        },
                 )
+            }
         }
 
         item { PreferenceSectionHeader(title = "App Icon") }
@@ -561,5 +567,43 @@ fun SwitchPreferenceCard(
             enabled         = enabled,
             verticalPadding = 20.dp,
         )
+    }
+}
+
+@Composable
+fun IconSwitchPreferenceRow(
+    icon: ImageVector,
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+            modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onCheckedChange(!checked) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(end = 16.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                    text       = title,
+                    style      = MaterialTheme.typography.bodyLarge,
+                    fontFamily = BergenSans,
+            )
+            Text(
+                    text       = summary,
+                    style      = MaterialTheme.typography.bodyMedium,
+                    fontFamily = BergenSans,
+                    color      = MaterialTheme.colorScheme.outline,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

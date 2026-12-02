@@ -28,10 +28,18 @@ jobs:
         with:
           packages: ''
 
-      - name: Install Android NDK 27
+      - name: Install Android NDK 28.2
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;27.0.12077973"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> $GITHUB_ENV
+          NDK_VER="28.2.13676358"
+          for i in 1 2 3; do
+            rm -rf "$ANDROID_HOME/ndk/$NDK_VER" "$ANDROID_HOME/.temp" "$ANDROID_HOME/.downloadIntermediates"
+            if yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;$NDK_VER" && [ -f "$ANDROID_HOME/ndk/$NDK_VER/source.properties" ]; then
+              break
+            fi
+            sleep 10
+          done
+          test -f "$ANDROID_HOME/ndk/$NDK_VER/source.properties"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> $GITHUB_ENV
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew

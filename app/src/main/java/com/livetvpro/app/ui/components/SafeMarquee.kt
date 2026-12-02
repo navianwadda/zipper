@@ -44,15 +44,16 @@ fun SafeMarqueeText(
     velocity: Dp = 30.dp,
     initialDelayMillis: Int = 1200,
     repeatDelayMillis: Int = 1200,
+    alwaysScroll: Boolean = false,
 ) {
     var cyclePx by remember { mutableIntStateOf(0) }
     val offset = remember { Animatable(0f) }
     val velocityPx = with(LocalDensity.current) { velocity.toPx() }
 
-    LaunchedEffect(cyclePx, iterations, velocityPx) {
+    LaunchedEffect(cyclePx, iterations, velocityPx, initialDelayMillis, repeatDelayMillis) {
         offset.snapTo(0f)
         if (cyclePx <= 0 || iterations <= 0 || velocityPx <= 0f) return@LaunchedEffect
-        delay(initialDelayMillis.toLong())
+        if (initialDelayMillis > 0) delay(initialDelayMillis.toLong())
         val duration = ((cyclePx / velocityPx) * 1000f).toInt().coerceAtLeast(1)
         var count = 0
         while (count < iterations) {
@@ -60,7 +61,7 @@ fun SafeMarqueeText(
             offset.animateTo(-cyclePx.toFloat(), tween(duration, easing = LinearEasing))
             offset.snapTo(0f)
             count++
-            if (count < iterations) delay(repeatDelayMillis.toLong())
+            if (count < iterations && repeatDelayMillis > 0) delay(repeatDelayMillis.toLong())
         }
         offset.snapTo(0f)
     }
@@ -85,7 +86,7 @@ fun SafeMarqueeText(
         val animate = iterations > 0
         val textMaxWidth = if (animate) Constraints.Infinity else constraints.maxWidth
         val textConstraints = Constraints(
-            minWidth = constraints.minWidth.coerceAtMost(textMaxWidth),
+            minWidth = if (alwaysScroll) 0 else constraints.minWidth.coerceAtMost(textMaxWidth),
             maxWidth = textMaxWidth,
             minHeight = 0,
             maxHeight = constraints.maxHeight
@@ -93,11 +94,11 @@ fun SafeMarqueeText(
         val first = subcompose("first", content).first().measure(textConstraints)
         val containerWidth = first.width.coerceIn(constraints.minWidth, constraints.maxWidth)
         val height = first.height.coerceIn(constraints.minHeight, constraints.maxHeight)
-        val overflowing = animate && first.width > containerWidth
+        val overflowing = animate && (alwaysScroll || first.width > containerWidth)
 
         if (overflowing) {
             val gap = (containerWidth / 3).coerceAtLeast(24.dp.roundToPx())
-            val cycle = first.width + gap
+            val cycle = if (alwaysScroll) maxOf(first.width + gap, containerWidth) else first.width + gap
             if (cyclePx != cycle) cyclePx = cycle
             val second = subcompose("second", content).first().measure(textConstraints)
             layout(containerWidth, height) {

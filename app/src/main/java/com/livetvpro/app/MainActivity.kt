@@ -86,6 +86,7 @@ class MainActivity : AppCompatActivity(), SettingsActions {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DeviceUtils.updateConfiguration(resources.configuration)
         val appContext = applicationContext
         android.os.Looper.myQueue().addIdleHandler {
             try { android.webkit.WebView(appContext).destroy() } catch (_: Throwable) {}
@@ -319,6 +320,7 @@ class MainActivity : AppCompatActivity(), SettingsActions {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        DeviceUtils.updateConfiguration(newConfig)
         val isDark = newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         themeManager.notifySystemDarkChanged(isDark)

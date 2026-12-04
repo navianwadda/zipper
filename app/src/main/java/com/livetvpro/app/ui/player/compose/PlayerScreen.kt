@@ -335,9 +335,8 @@ private fun RelatedLoadingRow(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .heightIn(min = 48.dp),
     ) {
-        CircularProgressIndicator(
-            modifier    = Modifier.size(20.dp),
-            strokeWidth = 2.dp,
+        LoadingIndicator(
+            modifier    = Modifier.size(28.dp),
         )
     }
 }

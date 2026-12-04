@@ -64,6 +64,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -282,6 +283,7 @@ fun MainScaffold(
                 searchQuery    = searchQuery,
                 showRefresh    = showRefreshIcon,
                 showSearch     = currentRoute != Routes.NETWORK_STREAM,
+                isFavoritesRoute = currentRoute == Routes.FAVORITES,
                 primaryColor   = Color(primaryColor.takeIf { it != 0 } ?: 0xFF2AABEE.toInt()),
                 onBack         = { activity.onBackPressedDispatcher.onBackPressed() },
                 onSearchToggle = { isSearchActive = !isSearchActive; if (!isSearchActive) searchQuery = "" },
@@ -571,6 +573,7 @@ private class TopBarAction(
     val iconRes: Int,
     val description: String,
     val onClick: () -> Unit,
+    val selected: Boolean = false,
 )
 
 @Composable
@@ -605,7 +608,7 @@ private fun TopBarActionButton(
             .width(if (single) 48.dp else 44.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
-            .background(tint.copy(alpha = if (pressed) 0.16f else 0.08f))
+            .background(tint.copy(alpha = if (pressed || action.selected) 0.16f else 0.08f))
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
@@ -629,13 +632,15 @@ private fun TopBarActionGroup(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         actions.forEachIndexed { index, action ->
-            TopBarActionButton(
-                action = action,
-                first = index == 0,
-                last = index == actions.lastIndex,
-                single = actions.size == 1,
-                tint = tint,
-            )
+            key(action.description) {
+                TopBarActionButton(
+                    action = action,
+                    first = index == 0,
+                    last = index == actions.lastIndex,
+                    single = actions.size == 1,
+                    tint = tint,
+                )
+            }
         }
     }
 }
@@ -648,6 +653,7 @@ private fun PhoneTopBar(
     searchQuery: String,
     showRefresh: Boolean,
     showSearch: Boolean = true,
+    isFavoritesRoute: Boolean = false,
     primaryColor: Color,
     onBack: () -> Unit,
     onSearchToggle: () -> Unit,
@@ -759,7 +765,14 @@ private fun PhoneTopBar(
                     if (showRefresh) add(TopBarAction(R.drawable.ic_refresh, "Refresh", onRefresh))
                     if (showHistory) add(TopBarAction(R.drawable.ic_history, "History", onHistory))
                     if (showSearch) add(TopBarAction(R.drawable.ic_search, "Search", onSearchToggle))
-                    add(TopBarAction(R.drawable.ic_star_outline, "Favorites", onFavorites))
+                    add(
+                        TopBarAction(
+                            iconRes = if (isFavoritesRoute) R.drawable.ic_star_filled else R.drawable.ic_star_outline,
+                            description = "Favorites",
+                            onClick = { if (!isFavoritesRoute) onFavorites() },
+                            selected = isFavoritesRoute,
+                        )
+                    )
                 }
                 TopBarActionGroup(actions = actions, tint = onSurface)
             }

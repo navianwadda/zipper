@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
@@ -527,6 +528,28 @@ fun MainScaffold(
     }
 }
 
+@Composable
+private fun TopBarBackButton(
+    onClick: () -> Unit,
+    tint: Color,
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(tint.copy(alpha = 0.08f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_arrow_back),
+            contentDescription = "Back",
+            tint = tint,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
 private class TopBarAction(
     val iconRes: Int,
     val description: String,
@@ -615,21 +638,11 @@ private fun PhoneTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isSearchActive) {
-                IconButton(onClick = onSearchClose) {
-                    Icon(
-                        painter            = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = "Back",
-                        tint               = onSurface,
-                    )
-                }
+                TopBarBackButton(onClick = onSearchClose, tint = onSurface)
+                Spacer(Modifier.width(12.dp))
             } else if (!isTopLevel) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter            = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = null,
-                        tint               = onSurface,
-                    )
-                }
+                TopBarBackButton(onClick = onBack, tint = onSurface)
+                Spacer(Modifier.width(12.dp))
             }
 
             ComposeAnimatedVisibility(

@@ -527,6 +527,50 @@ fun MainScaffold(
     }
 }
 
+private class TopBarAction(
+    val iconRes: Int,
+    val description: String,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun TopBarActionGroup(
+    actions: List<TopBarAction>,
+    tint: Color,
+) {
+    val container = tint.copy(alpha = 0.08f)
+    val outer = 22.dp
+    val inner = 6.dp
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        actions.forEachIndexed { index, action ->
+            val first = index == 0
+            val last = index == actions.lastIndex
+            val shape = RoundedCornerShape(
+                topStart = if (first) outer else inner,
+                bottomStart = if (first) outer else inner,
+                topEnd = if (last) outer else inner,
+                bottomEnd = if (last) outer else inner,
+            )
+            Box(
+                modifier = Modifier
+                    .height(40.dp)
+                    .width(if (actions.size == 1) 48.dp else 44.dp)
+                    .clip(shape)
+                    .background(container)
+                    .clickable(onClick = action.onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(action.iconRes),
+                    contentDescription = action.description,
+                    tint = tint,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun PhoneTopBar(
     title: String,
@@ -652,24 +696,13 @@ private fun PhoneTopBar(
                     Icon(painterResource(R.drawable.ic_delete_sweep), contentDescription = "Clear history", tint = onSurface)
                 }
             } else {
-                if (showRefresh) {
-                    IconButton(onClick = onRefresh) {
-                        Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Refresh", tint = onSurface)
-                    }
+                val actions = buildList {
+                    if (showRefresh) add(TopBarAction(R.drawable.ic_refresh, "Refresh", onRefresh))
+                    if (showHistory) add(TopBarAction(R.drawable.ic_history, "History", onHistory))
+                    if (showSearch) add(TopBarAction(R.drawable.ic_search, "Search", onSearchToggle))
+                    add(TopBarAction(R.drawable.ic_star_outline, "Favorites", onFavorites))
                 }
-                if (showHistory) {
-                    IconButton(onClick = onHistory) {
-                        Icon(painterResource(R.drawable.ic_history), contentDescription = "History", tint = onSurface)
-                    }
-                }
-                if (showSearch) {
-                    IconButton(onClick = onSearchToggle) {
-                        Icon(painterResource(R.drawable.ic_search), contentDescription = "Search", tint = onSurface)
-                    }
-                }
-                IconButton(onClick = onFavorites) {
-                    Icon(painterResource(R.drawable.ic_star_outline), contentDescription = "Favorites", tint = onSurface)
-                }
+                TopBarActionGroup(actions = actions, tint = onSurface)
             }
         }
     }

@@ -7,6 +7,9 @@ import android.content.res.Configuration
 import android.hardware.input.InputManager
 import android.os.Build
 import android.view.InputDevice
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 object DeviceUtils {
 
@@ -28,7 +31,9 @@ object DeviceUtils {
         private set
 
     val isTvDevice: Boolean get() = deviceType == DeviceType.TV
-    val isTablet: Boolean get() = deviceType == DeviceType.TABLET
+    private var foldableExpanded by mutableStateOf(false)
+
+    val isTablet: Boolean get() = deviceType == DeviceType.TABLET || (deviceType == DeviceType.FOLDABLE && foldableExpanded)
     val isPhone: Boolean get() = deviceType == DeviceType.PHONE
     val isWatch: Boolean get() = deviceType == DeviceType.WATCH
     val isAutomotive: Boolean get() = deviceType == DeviceType.AUTOMOTIVE
@@ -51,6 +56,11 @@ object DeviceUtils {
         }
 
         hasTouchInput = pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+        updateConfiguration(context.resources.configuration)
+    }
+
+    fun updateConfiguration(config: Configuration) {
+        foldableExpanded = config.smallestScreenWidthDp >= 600
     }
 
     fun notifyTouchDetected() {

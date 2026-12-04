@@ -5,6 +5,11 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.ExitTransition
@@ -533,12 +538,24 @@ private fun TopBarBackButton(
     onClick: () -> Unit,
     tint: Color,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.88f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+        label = "backScale",
+    )
     Box(
         modifier = Modifier
             .size(40.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(CircleShape)
-            .background(tint.copy(alpha = 0.08f))
-            .clickable(onClick = onClick),
+            .background(tint.copy(alpha = if (pressed) 0.16f else 0.08f))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -557,39 +574,68 @@ private class TopBarAction(
 )
 
 @Composable
+private fun TopBarActionButton(
+    action: TopBarAction,
+    first: Boolean,
+    last: Boolean,
+    single: Boolean,
+    tint: Color,
+) {
+    val outer = 22.dp
+    val inner = 6.dp
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val corner = spring<Dp>(dampingRatio = 0.6f, stiffness = 500f)
+    val startCorner by animateDpAsState(if (pressed || first) outer else inner, corner, label = "startCorner")
+    val endCorner by animateDpAsState(if (pressed || last) outer else inner, corner, label = "endCorner")
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+        label = "actionScale",
+    )
+    val shape = RoundedCornerShape(
+        topStart = startCorner,
+        bottomStart = startCorner,
+        topEnd = endCorner,
+        bottomEnd = endCorner,
+    )
+    Box(
+        modifier = Modifier
+            .height(40.dp)
+            .width(if (single) 48.dp else 44.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .background(tint.copy(alpha = if (pressed) 0.16f else 0.08f))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = action.onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(action.iconRes),
+            contentDescription = action.description,
+            tint = tint,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
 private fun TopBarActionGroup(
     actions: List<TopBarAction>,
     tint: Color,
 ) {
-    val container = tint.copy(alpha = 0.08f)
-    val outer = 22.dp
-    val inner = 6.dp
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         actions.forEachIndexed { index, action ->
-            val first = index == 0
-            val last = index == actions.lastIndex
-            val shape = RoundedCornerShape(
-                topStart = if (first) outer else inner,
-                bottomStart = if (first) outer else inner,
-                topEnd = if (last) outer else inner,
-                bottomEnd = if (last) outer else inner,
+            TopBarActionButton(
+                action = action,
+                first = index == 0,
+                last = index == actions.lastIndex,
+                single = actions.size == 1,
+                tint = tint,
             )
-            Box(
-                modifier = Modifier
-                    .height(40.dp)
-                    .width(if (actions.size == 1) 48.dp else 44.dp)
-                    .clip(shape)
-                    .background(container)
-                    .clickable(onClick = action.onClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(action.iconRes),
-                    contentDescription = action.description,
-                    tint = tint,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
         }
     }
 }
@@ -647,7 +693,7 @@ private fun PhoneTopBar(
 
             ComposeAnimatedVisibility(
                 visible  = !isSearchActive,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
                 enter    = fadeIn(tween(120)),
                 exit     = fadeOut(tween(80)),
             ) {

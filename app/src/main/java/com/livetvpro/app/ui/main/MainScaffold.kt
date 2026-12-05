@@ -536,7 +536,9 @@ fun MainScaffold(
 }
 
 @Composable
-private fun TopBarBackButton(
+private fun TopBarCircleButton(
+    iconRes: Int,
+    description: String,
     onClick: () -> Unit,
     tint: Color,
 ) {
@@ -561,8 +563,8 @@ private fun TopBarBackButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_arrow_back),
-            contentDescription = "Back",
+            painter = painterResource(iconRes),
+            contentDescription = description,
             tint = tint,
             modifier = Modifier.size(22.dp),
         )
@@ -690,10 +692,10 @@ private fun PhoneTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isSearchActive) {
-                TopBarBackButton(onClick = onSearchClose, tint = onSurface)
+                TopBarCircleButton(R.drawable.ic_arrow_back, "Back", onSearchClose, onSurface)
                 Spacer(Modifier.width(12.dp))
             } else if (!isTopLevel) {
-                TopBarBackButton(onClick = onBack, tint = onSurface)
+                TopBarCircleButton(R.drawable.ic_arrow_back, "Back", onBack, onSurface)
                 Spacer(Modifier.width(12.dp))
             }
 
@@ -740,9 +742,12 @@ private fun PhoneTopBar(
 
             if (isSearchActive) {
                 if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { onQueryChange("") }) {
-                        Icon(painterResource(R.drawable.ic_close), contentDescription = "Clear", tint = onSurface)
-                    }
+                    TopBarCircleButton(
+                        iconRes = R.drawable.ic_close,
+                        description = "Clear",
+                        onClick = { onQueryChange("") },
+                        tint = onSurface,
+                    )
                 }
             } else if (isHistoryRoute) {
                 var showSortMenu by remember { mutableStateOf(false) }

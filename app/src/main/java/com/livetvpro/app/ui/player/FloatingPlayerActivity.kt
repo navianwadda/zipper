@@ -28,7 +28,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
@@ -632,9 +632,10 @@ class FloatingPlayerActivity : ComponentActivity() {
                     }
 
                     if (isBuffering && errorMessage.value.isBlank()) {
-                        LoadingIndicator(
+                        CircularProgressIndicator(
                             modifier = Modifier.align(Alignment.Center).size(48.dp),
                             color    = Color.White,
+                            strokeWidth = 3.dp,
                         )
                     }
 
@@ -691,9 +692,10 @@ class FloatingPlayerActivity : ComponentActivity() {
                     }
 
                     if (isBuffering && errorMessage.value.isBlank()) {
-                        LoadingIndicator(
+                        CircularProgressIndicator(
                             modifier = Modifier.align(Alignment.Center).size(48.dp),
                             color    = Color.White,
+                            strokeWidth = 3.dp,
                         )
                     }
 

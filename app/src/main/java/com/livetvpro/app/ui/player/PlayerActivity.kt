@@ -247,6 +247,7 @@ class PlayerActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        themeManager.registerActivityContext(this)
         handleNewIntent(intent)
     }
     private fun handleNewIntent(intent: Intent) {
@@ -841,6 +842,9 @@ class PlayerActivity : ComponentActivity() {
     }
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        themeManager.notifySystemDarkChanged(
+            (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        )
         themeManager.refreshDynamicColors(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) return
         val isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE

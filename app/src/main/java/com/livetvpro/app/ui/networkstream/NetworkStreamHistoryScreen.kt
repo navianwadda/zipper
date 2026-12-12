@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -49,8 +51,16 @@ fun NetworkStreamHistoryScreen(
     viewModel: NetworkStreamHistoryViewModel,
     isTvDevice: Boolean = DeviceUtils.isBigScreenLayout || DeviceUtils.isTablet,
 ) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) {
+        return
+    }
+
     val parentEntry = remember(navController) {
         navController.getBackStackEntry(Routes.NETWORK_STREAM)
+    }
+    if (!parentEntry.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) {
+        return
     }
     val networkStreamViewModel: NetworkStreamViewModel = hiltViewModel(parentEntry)
 

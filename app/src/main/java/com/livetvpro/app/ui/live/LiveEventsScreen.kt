@@ -47,7 +47,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -294,7 +294,7 @@ fun LiveEventsScreen(
                                     }
                                 }
                                 if (event.eventType.equals("banner", ignoreCase = true)) {
-                                    BannerEventCard(event = event, onClick = onCardClick)
+                                    BannerEventCard(event = event, onClick = onCardClick, spanCount = spanCount)
                                 } else {
                                     LiveEventCard(
                                         event = event,
@@ -933,7 +933,8 @@ private fun WrapperBadge(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun BannerEventCard(
     event: LiveEvent,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    spanCount: Int = 2
 ) {
     val liveRed = MaterialTheme.colorScheme.error
     val interactionSource = remember { MutableInteractionSource() }
@@ -1020,8 +1021,10 @@ fun BannerEventCard(
         isPlaying = status == EventStatus.LIVE
     )
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-    val s = (maxWidth.value / 360f).coerceIn(0.8f, 1f)
+    run {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val cellWidthDp = (screenWidthDp.toFloat() / spanCount) - 12f
+    val s = (cellWidthDp / 360f).coerceIn(0.8f, 1f)
     val cornerRadius = (18f * s).dp
     Card(
         onClick = onClick,

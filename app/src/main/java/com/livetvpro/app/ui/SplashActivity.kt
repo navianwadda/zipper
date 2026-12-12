@@ -809,13 +809,15 @@ private fun SplashButton(text: String, onClick: () -> Unit) {
 private fun SignalBars(color: Color) {
     val transition = rememberInfiniteTransition(label = "signal")
 
-    val barDefs = listOf(
-        BarDef(from = 0.15f, to = 1.00f, duration = 500, delay = 0),
-        BarDef(from = 1.00f, to = 0.20f, duration = 650, delay = 100),
-        BarDef(from = 0.40f, to = 1.00f, duration = 450, delay = 200),
-        BarDef(from = 0.80f, to = 0.15f, duration = 600, delay = 80),
-        BarDef(from = 0.20f, to = 0.90f, duration = 550, delay = 300),
-    )
+    val barDefs = remember {
+        listOf(
+            BarDef(from = 0.15f, to = 1.00f, duration = 500, delay = 0),
+            BarDef(from = 1.00f, to = 0.20f, duration = 650, delay = 100),
+            BarDef(from = 0.40f, to = 1.00f, duration = 450, delay = 200),
+            BarDef(from = 0.80f, to = 0.15f, duration = 600, delay = 80),
+            BarDef(from = 0.20f, to = 0.90f, duration = 550, delay = 300),
+        )
+    }
 
     Row(
         modifier              = Modifier.height(40.dp),

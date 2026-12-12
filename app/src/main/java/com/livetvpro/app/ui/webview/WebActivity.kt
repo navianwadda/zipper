@@ -208,7 +208,9 @@ class WebActivity : AppCompatActivity() {
 
         TimerService.start(this, durationSeconds)
         Handler(Looper.getMainLooper()).postDelayed({
-            Toast.makeText(this, "Ad started. Please wait ${durationSeconds}s…", Toast.LENGTH_LONG).show()
+            if (!isFinishing && !isDestroyed) {
+                Toast.makeText(applicationContext, "Ad started. Please wait ${durationSeconds}s…", Toast.LENGTH_LONG).show()
+            }
         }, 3000L)
     }
 
@@ -457,8 +459,9 @@ class WebActivity : AppCompatActivity() {
                 timerLabel.text = "Closing in ${millisUntilFinished / 1000}s"
             }
             override fun onFinish() {
+                if (isFinishing || isDestroyed) return
                 timerLabel.text = "Done!"
-                Toast.makeText(this@WebActivity, "Thank you for your support!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(applicationContext, "Thank you for your support!", Toast.LENGTH_SHORT).show()
                 setResult(RESULT_VALIDATED)
                 finish()
             }

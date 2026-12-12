@@ -82,6 +82,7 @@ class TimerService : Service() {
             try {
                 startForeground(NOTIF_ID, buildNotification("Starting…"))
             } catch (e: Exception) {
+                stopSelf()
             }
         }
     }
@@ -111,6 +112,8 @@ class TimerService : Service() {
                     try {
                         startForeground(NOTIF_ID, buildNotification("Starting…"))
                     } catch (e: Exception) {
+                        stopSelf()
+                        return START_NOT_STICKY
                     }
                 }
                 durationSeconds = intent?.getLongExtra(EXTRA_DURATION, 30L) ?: 30L

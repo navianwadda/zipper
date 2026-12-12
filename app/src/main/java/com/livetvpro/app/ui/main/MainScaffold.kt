@@ -251,7 +251,9 @@ fun MainScaffold(
             } catch (e: IllegalArgumentException) {
                 null
             }
-            entry?.let { hiltViewModel(it) }
+            entry?.takeIf {
+                it.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.CREATED)
+            }?.let { hiltViewModel(it) }
         } else null
     var showHistoryClearDialog by remember { mutableStateOf(false) }
 

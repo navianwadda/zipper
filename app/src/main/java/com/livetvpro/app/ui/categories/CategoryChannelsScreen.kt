@@ -2,6 +2,7 @@ package com.livetvpro.app.ui.categories
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.tween
@@ -27,6 +28,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -41,8 +46,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -209,34 +212,50 @@ fun CategoryChannelsScreen(
                         )
                     }
                 }
-                ScrollableTabRow(
-                    selectedTabIndex = selectedIndex,
-                    edgePadding = 0.dp,
-                    modifier = Modifier.weight(1f),
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onSurface
+                val tabListState = rememberLazyListState()
+                LaunchedEffect(selectedIndex, categoryGroups.size) {
+                    if (categoryGroups.isNotEmpty()) {
+                        tabListState.animateScrollToItem(selectedIndex)
+                    }
+                }
+                LazyRow(
+                    state = tabListState,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    categoryGroups.forEachIndexed { index, group ->
-                        Tab(
-                            selected = index == selectedIndex,
-                            onClick = { viewModel.selectGroup(group) },
-                            selectedContentColor = MaterialTheme.colorScheme.onSurface,
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            text = {
-                                Text(
-                                    text = group,
-                                    fontFamily = BergenSans,
-                                    fontSize = 14.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.widthIn(max = 220.dp),
-                                    color = if (index == selectedIndex)
-                                        MaterialTheme.colorScheme.onSurface
-                                    else
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        )
+                    itemsIndexed(
+                        items = categoryGroups,
+                        key = { index, group -> "$index-$group" }
+                    ) { index, group ->
+                        val isSelected = index == selectedIndex
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .clickable { viewModel.selectGroup(group) }
+                                .padding(top = 12.dp, start = 16.dp, end = 16.dp)
+                        ) {
+                            Text(
+                                text = group,
+                                fontFamily = BergenSans,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 220.dp),
+                                color = if (isSelected)
+                                    MaterialTheme.colorScheme.onSurface
+                                else
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 10.dp)
+                                    .fillMaxWidth()
+                                    .height(2.dp)
+                                    .background(
+                                        if (isSelected) MaterialTheme.colorScheme.primary
+                                        else Color.Transparent
+                                    )
+                            )
+                        }
                     }
                 }
             }

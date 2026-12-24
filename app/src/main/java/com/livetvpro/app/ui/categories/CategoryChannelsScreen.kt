@@ -196,9 +196,6 @@ fun CategoryChannelsScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (hasGroups && categoryGroups.isNotEmpty()) {
-            val selectedIndex = remember(categoryGroups, currentGroup) {
-                categoryGroups.indexOf(currentGroup).coerceAtLeast(0).coerceAtMost(categoryGroups.size - 1)
-            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
@@ -213,47 +210,50 @@ fun CategoryChannelsScreen(
                     }
                 }
                 val tabListState = rememberLazyListState()
-                LaunchedEffect(selectedIndex, categoryGroups.size) {
-                    if (categoryGroups.isNotEmpty()) {
-                        tabListState.animateScrollToItem(selectedIndex)
+                val groupItems = remember(categoryGroups) { categoryGroups.distinct() }
+                val activeIndex = remember(groupItems, currentGroup) {
+                    groupItems.indexOf(currentGroup).coerceIn(0, (groupItems.size - 1).coerceAtLeast(0))
+                }
+                LaunchedEffect(activeIndex, groupItems.size) {
+                    if (groupItems.isNotEmpty()) {
+                        val visible = tabListState.layoutInfo.visibleItemsInfo.any { it.index == activeIndex }
+                        if (!visible) {
+                            try { tabListState.scrollToItem(activeIndex) } catch (_: Exception) {}
+                        }
                     }
                 }
                 LazyRow(
                     state = tabListState,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     itemsIndexed(
-                        items = categoryGroups,
-                        key = { index, group -> "$index-$group" }
+                        items = groupItems,
+                        key = { _, group -> group },
+                        contentType = { _, _ -> "group" }
                     ) { index, group ->
-                        val isSelected = index == selectedIndex
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                        val isSelected = index == activeIndex
+                        Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
                                 .clickable { viewModel.selectGroup(group) }
-                                .padding(top = 12.dp, start = 16.dp, end = 16.dp)
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Text(
                                 text = group,
                                 fontFamily = BergenSans,
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(max = 220.dp),
-                                color = if (isSelected)
-                                    MaterialTheme.colorScheme.onSurface
-                                else
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 10.dp)
-                                    .fillMaxWidth()
-                                    .height(2.dp)
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primary
-                                        else Color.Transparent
-                                    )
+                                modifier = Modifier.widthIn(max = 200.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

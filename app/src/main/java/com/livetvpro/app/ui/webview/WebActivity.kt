@@ -3,6 +3,7 @@ package com.livetvpro.app.ui.webview
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
+import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
@@ -55,6 +56,7 @@ class WebActivity : AppCompatActivity() {
     private lateinit var timerLabel: TextView
     private var customTabDurationSeconds = 0L
     private var customTabStartTimeMs = 0L
+    private var timerReceiverRegistered = false
     private val timerDoneReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == TimerService.ACTION_TIMER_DONE) onCustomTabTimerFinished()
@@ -114,11 +116,14 @@ class WebActivity : AppCompatActivity() {
             setResult(RESULT_CANCELED); finish(); return
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(timerDoneReceiver, IntentFilter(TimerService.ACTION_TIMER_DONE), RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(timerDoneReceiver, IntentFilter(TimerService.ACTION_TIMER_DONE))
-        }
+        try {
+            ContextCompat.registerReceiver(
+                this, timerDoneReceiver,
+                IntentFilter(TimerService.ACTION_TIMER_DONE),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            timerReceiverRegistered = true
+        } catch (_: Exception) {}
 
         when {
             externalBrowser && isCustomTabsSupported(this) -> {
@@ -165,7 +170,10 @@ class WebActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         TimerService.stop(this)
-        try { unregisterReceiver(timerDoneReceiver) } catch (_: Exception) {}
+        if (timerReceiverRegistered) {
+            try { unregisterReceiver(timerDoneReceiver) } catch (_: Exception) {}
+            timerReceiverRegistered = false
+        }
         countDownTimer?.cancel()
         webView?.stopLoading()
         webView?.destroy()

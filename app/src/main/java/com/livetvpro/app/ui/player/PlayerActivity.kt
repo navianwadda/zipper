@@ -919,6 +919,7 @@ class PlayerActivity : ComponentActivity() {
             try { setPictureInPictureParams(buildPipParams()) } catch (_: Exception) {}
         }
 
+        screenOffReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
         screenOffReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 when (intent?.action) {
@@ -927,10 +928,16 @@ class PlayerActivity : ComponentActivity() {
                 }
             }
         }
-        registerReceiver(screenOffReceiver, IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_OFF)
-            addAction(Intent.ACTION_SCREEN_ON)
-        })
+        try {
+            ContextCompat.registerReceiver(
+                this, screenOffReceiver,
+                IntentFilter().apply {
+                    addAction(Intent.ACTION_SCREEN_OFF)
+                    addAction(Intent.ACTION_SCREEN_ON)
+                },
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        } catch (_: Exception) {}
     }
     override fun onResume() {
         super.onResume()
@@ -985,7 +992,7 @@ class PlayerActivity : ComponentActivity() {
         newConfig: Configuration,
     ) {
         if (!isInPictureInPictureMode) {
-            pipReceiver?.let { unregisterReceiver(it); pipReceiver = null }
+            unregisterPipReceiver()
             isInPipMode   = false
             isEnteringPip = false
             isInPip       = false
@@ -1087,7 +1094,7 @@ class PlayerActivity : ComponentActivity() {
             context, requestCode,
             Intent(ACTION_MEDIA_CONTROL).setPackage(context.packageName)
                 .putExtra(EXTRA_CONTROL_TYPE, controlType),
-            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     @RequiresApi(Build.VERSION_CODES.O)
     private fun createPipActions(context: Context, isPaused: Boolean): List<RemoteAction> {
@@ -1125,6 +1132,7 @@ class PlayerActivity : ComponentActivity() {
         )
     }
     private fun setupPipReceiver() {
+        unregisterPipReceiver()
         pipReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action != ACTION_MEDIA_CONTROL) return
@@ -1184,11 +1192,13 @@ class PlayerActivity : ComponentActivity() {
                 }
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(pipReceiver, IntentFilter(ACTION_MEDIA_CONTROL), Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(pipReceiver, IntentFilter(ACTION_MEDIA_CONTROL))
-        }
+        try {
+            ContextCompat.registerReceiver(
+                this, pipReceiver!!,
+                IntentFilter(ACTION_MEDIA_CONTROL),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        } catch (_: Exception) { pipReceiver = null }
     }
     private fun unregisterPipReceiver() {
         try { pipReceiver?.let { unregisterReceiver(it); pipReceiver = null } } catch (_: Exception) {}

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,6 +44,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -234,16 +236,21 @@ fun CategoryChannelsScreen(
                         contentType = { _, _ -> "group" }
                     ) { index, group ->
                         val isSelected = index == activeIndex
+                        val corner by animateDpAsState(
+                            targetValue = if (isSelected) 10.dp else 18.dp,
+                            label = "groupChipCorner"
+                        )
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(50))
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(corner))
                                 .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    if (isSelected) MaterialTheme.colorScheme.inverseSurface
                                     else MaterialTheme.colorScheme.surfaceVariant
                                 )
                                 .clickable { viewModel.selectGroup(group) }
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .padding(horizontal = 16.dp)
                         ) {
                             Text(
                                 text = group,
@@ -252,7 +259,7 @@ fun CategoryChannelsScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.widthIn(max = 200.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                color = if (isSelected) MaterialTheme.colorScheme.inverseOnSurface
                                 else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

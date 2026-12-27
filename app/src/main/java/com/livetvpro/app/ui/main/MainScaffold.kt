@@ -102,6 +102,8 @@ import com.livetvpro.app.data.local.PreferencesManager
 import com.livetvpro.app.data.local.ThemeManager
 import com.livetvpro.app.ui.appearance.AppearanceScreen
 import com.livetvpro.app.ui.categories.CategoryChannelsRoute
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.livetvpro.app.ui.components.ComposeFloatingNav
 import com.livetvpro.app.ui.deviceid.DeviceIdScreen
 import com.livetvpro.app.ui.dialogs.CrashLoggerDialogHost
@@ -302,6 +304,8 @@ fun MainScaffold(
             )
         }
 
+        val navBackdrop = rememberLayerBackdrop()
+
         Box(modifier = Modifier.weight(1f)) {
             SupportDialogHost()
             CrashLoggerDialogHost(listenerManager = listenerManager)
@@ -309,7 +313,7 @@ fun MainScaffold(
             NavHost(
                 navController = navController,
                 startDestination = Routes.LIVE_EVENTS,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().layerBackdrop(navBackdrop),
                 enterTransition = {
                     slideInHorizontally(animationSpec = tween(300)) { it / 3 } + fadeIn(animationSpec = tween(300))
                 },
@@ -448,6 +452,7 @@ fun MainScaffold(
                                 tabs          = tabs,
                                 currentRoute  = currentRoute,
                                 primaryColor  = Color(primaryColor.takeIf { it != 0 } ?: 0xFF2AABEE.toInt()),
+                                backdrop      = navBackdrop,
                                 onTabSelected = { navigate(it) },
                             )
                         }

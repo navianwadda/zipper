@@ -80,7 +80,7 @@ import kotlin.math.abs
 import kotlin.math.sign
 
 private val GlassShape = RoundedCornerShape(percent = 50)
-private val TabWidth = 76.dp
+private val TabWidth = 64.dp
 private val BarPadding = 4.dp
 
 private val LocalGlassTabScale = staticCompositionLocalOf { { 1f } }

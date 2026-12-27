@@ -173,6 +173,7 @@ dependencies {
     
     // Material 3 for Compose
     implementation("androidx.compose.material3:material3")
+    implementation("io.github.kyant0:backdrop:1.0.4")
     
     // Material Icons Extended
     implementation("androidx.compose.material:material-icons-extended")

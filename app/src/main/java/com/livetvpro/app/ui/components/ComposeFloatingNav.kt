@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -399,7 +400,8 @@ private fun RowScope.GlassTab(
             color = tint,
             fontSize = labelSize,
             fontFamily = FontFamily.Default,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
+            fontSynthesis = FontSynthesis.All,
             letterSpacing = 0.sp,
             textAlign = TextAlign.Center,
             maxLines = 1,

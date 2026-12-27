@@ -57,6 +57,7 @@ class DampedDragAnimation(
     private val velocityTracker = VelocityTracker()
 
     private var releaseJob: Job? = null
+    private var velocityJob: Job? = null
 
     val value: Float get() = valueAnimation.value
     val progress: Float get() = (value - valueRange.start) / (valueRange.endInclusive - valueRange.start)
@@ -128,7 +129,10 @@ class DampedDragAnimation(
     fun updateValue(value: Float) {
         val targetValue = value.coerceIn(valueRange)
         animationScope.launch {
-            launch { valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() } }
+            launch {
+                valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() }
+                settleVelocity()
+            }
         }
     }
 
@@ -137,10 +141,11 @@ class DampedDragAnimation(
             mutatorMutex.mutate {
                 press()
                 val targetValue = value.coerceIn(valueRange)
-                launch { valueAnimation.animateTo(targetValue, valueAnimationSpec) }
-                if (velocity != 0f) {
-                    launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
+                launch {
+                    valueAnimation.animateTo(targetValue, valueAnimationSpec)
+                    settleVelocity()
                 }
+                settleVelocity()
                 release()
             }
         }
@@ -152,6 +157,12 @@ class DampedDragAnimation(
             Offset(value, 0f)
         )
         val targetVelocity = velocityTracker.calculateVelocity().x / (valueRange.endInclusive - valueRange.start)
-        animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
+        velocityJob?.cancel()
+        velocityJob = animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
+    }
+
+    private fun settleVelocity() {
+        velocityJob?.cancel()
+        velocityJob = animationScope.launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
     }
 }

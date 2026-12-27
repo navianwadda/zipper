@@ -96,9 +96,10 @@ fun ComposeFloatingNav(
         else Color(0xFF121212).copy(if (supportsBlur) 0.4f else 0.88f)
 
     val tabsCount = tabs.size
-    val selectedIndexState = rememberUpdatedState(
-        tabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
-    )
+    var lastTabIndex by remember { mutableIntStateOf(0) }
+    val resolvedIndex = tabs.indexOfFirst { it.route == currentRoute }
+    if (resolvedIndex >= 0) lastTabIndex = resolvedIndex
+    val selectedIndexState = rememberUpdatedState(lastTabIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)))
     val selectedTabIndex = remember { { selectedIndexState.value } }
     val latestRoute by rememberUpdatedState(currentRoute)
     val latestTabs by rememberUpdatedState(tabs)
@@ -149,6 +150,7 @@ fun ComposeFloatingNav(
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                     currentIndex = targetIndex
                     animateToValue(targetIndex.toFloat())
+                    selectRoute(targetIndex)
                     animationScope.launch {
                         offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
                     }
@@ -173,7 +175,6 @@ fun ComposeFloatingNav(
                 .drop(1)
                 .collectLatest { index ->
                     dampedDragAnimation.animateToValue(index.toFloat())
-                    selectRoute(index)
                 }
         }
 

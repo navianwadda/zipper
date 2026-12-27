@@ -389,23 +389,9 @@ private fun RowScope.GlassTab(
     ) {
         Icon(
             painter = painterResource(if (selected) tab.filledIcon else tab.outlineIcon),
-            contentDescription = null,
+            contentDescription = stringResource(tab.labelRes),
             tint = tint,
-            modifier = Modifier.size(24.dp),
-        )
-        val labelSize = with(LocalDensity.current) { 10.dp.toSp() }
-        Text(
-            text = stringResource(tab.labelRes),
-            color = tint,
-            fontSize = labelSize,
-            fontFamily = FontFamily.Default,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
-            letterSpacing = 0.sp,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.size(26.dp),
         )
     }
 }

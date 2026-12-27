@@ -1,7 +1,7 @@
 package com.livetvpro.app.ui.components
 
 import android.os.Build
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
@@ -26,6 +26,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,8 +72,9 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.livetvpro.app.ui.main.NavTab
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
@@ -126,10 +128,11 @@ fun ComposeFloatingNav(
             (constraints.maxWidth.toFloat() - (BarPadding * 2).toPx()) / tabsCount
         }
 
-        val offsetAnimation = remember { Animatable(0f) }
+        var panelDragPx by remember { mutableFloatStateOf(0f) }
+        val panelJob = remember { arrayOfNulls<Job>(1) }
         val panelOffset by remember(density) {
             derivedStateOf {
-                val fraction = (offsetAnimation.value / constraints.maxWidth).fastCoerceIn(-1f, 1f)
+                val fraction = (panelDragPx / constraints.maxWidth).fastCoerceIn(-1f, 1f)
                 with(density) {
                     4f.dp.toPx() * fraction.sign * EaseOut.transform(abs(fraction))
                 }
@@ -137,10 +140,14 @@ fun ComposeFloatingNav(
         }
 
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+        val tabWidthState = rememberUpdatedState(tabWidth)
+        val isLtrState = rememberUpdatedState(isLtr)
         val animationScope = rememberCoroutineScope()
         var currentIndex by remember(selectedTabIndex) {
             mutableIntStateOf(selectedTabIndex())
         }
+        val pending = remember { arrayOfNulls<Int>(1) }
+        val pendingJob = remember { arrayOfNulls<Job>(1) }
         val dampedDragAnimation = remember(animationScope, tabsCount) {
             DampedDragAnimation(
                 animationScope = animationScope,
@@ -154,31 +161,49 @@ fun ComposeFloatingNav(
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                     currentIndex = targetIndex
                     animateToValue(targetIndex.toFloat())
+                    pending[0] = targetIndex
+                    pendingJob[0]?.cancel()
+                    pendingJob[0] = animationScope.launch {
+                        delay(900)
+                        pending[0] = null
+                        currentIndex = selectedTabIndex()
+                    }
                     selectRoute(targetIndex)
-                    animationScope.launch {
-                        offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                    panelJob[0]?.cancel()
+                    panelJob[0] = animationScope.launch {
+                        animate(
+                            initialValue = panelDragPx,
+                            targetValue = 0f,
+                            animationSpec = spring(1f, 300f, 0.5f),
+                        ) { v, _ -> panelDragPx = v }
                     }
                 },
                 onDrag = { _, dragAmount ->
+                    panelJob[0]?.cancel()
                     updateValue(
-                        (targetValue + dragAmount.x / tabWidth * if (isLtr) 1f else -1f)
+                        (targetValue + dragAmount.x / tabWidthState.value * if (isLtrState.value) 1f else -1f)
                             .fastCoerceIn(0f, (tabsCount - 1).toFloat())
                     )
-                    animationScope.launch {
-                        offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
-                    }
+                    panelDragPx += dragAmount.x
                 },
             )
         }
         LaunchedEffect(selectedTabIndex) {
             snapshotFlow { selectedTabIndex() }
-                .collectLatest { index -> currentIndex = index }
+                .collectLatest { index ->
+                    val expected = pending[0]
+                    if (expected == null || expected == index) {
+                        pending[0] = null
+                        currentIndex = index
+                    }
+                }
         }
         LaunchedEffect(dampedDragAnimation) {
             snapshotFlow { currentIndex }
-                .drop(1)
-                .collectLatest { index ->
-                    dampedDragAnimation.animateToValue(index.toFloat())
+                .collect { index ->
+                    if (abs(dampedDragAnimation.targetValue - index) > 0.001f) {
+                        dampedDragAnimation.animateToValue(index.toFloat())
+                    }
                 }
         }
 
@@ -186,9 +211,10 @@ fun ComposeFloatingNav(
             InteractiveHighlight(
                 animationScope = animationScope,
                 position = { size, _ ->
+                    val tw = tabWidthState.value
                     Offset(
-                        if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset
-                        else size.width - (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset,
+                        if (isLtrState.value) (dampedDragAnimation.value + 0.5f) * tw + panelOffset
+                        else size.width - (dampedDragAnimation.value + 0.5f) * tw + panelOffset,
                         size.height / 2f
                     )
                 },
@@ -199,9 +225,19 @@ fun ComposeFloatingNav(
             tabs.forEachIndexed { index, tab ->
                 GlassTab(
                     tab = tab,
-                    selected = index == selectedIndexState.value,
+                    selected = index == currentIndex,
                     tint = onSurface,
-                    onClick = { selectRoute(index) },
+                    onClick = {
+                        currentIndex = index
+                        pending[0] = index
+                        pendingJob[0]?.cancel()
+                        pendingJob[0] = animationScope.launch {
+                            delay(900)
+                            pending[0] = null
+                            currentIndex = selectedTabIndex()
+                        }
+                        selectRoute(index)
+                    },
                 )
             }
         }

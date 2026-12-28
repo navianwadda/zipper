@@ -1,26 +1,8 @@
 package com.livetvpro.app.ui.settings
 
 import android.content.Intent
-import android.os.Build
 import android.net.Uri
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.luminance
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -66,8 +48,6 @@ import com.livetvpro.app.utils.NativeListenerManager
 
 private val BergenSans = FontFamily(Font(R.font.bergen_sans))
 
-private val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
-
 interface SettingsActions {
     fun onSettingsCopyright()
     fun onSettingsNotice()
@@ -94,49 +74,6 @@ fun SettingsScreen(
         90.dp
     )
 
-    val glassBackdrop = rememberLayerBackdrop()
-    val colors = MaterialTheme.colorScheme
-    val isDarkTheme = colors.background.luminance() < 0.5f
-    val blobAlpha = if (isDarkTheme) 0.38f else 0.30f
-
-    Box(modifier = Modifier.fillMaxSize()) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .layerBackdrop(glassBackdrop)
-            .background(colors.background)
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(colors.primary.copy(alpha = blobAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.12f, size.height * 0.10f),
-                    radius = size.width * 0.75f,
-                ),
-                radius = size.width * 0.75f,
-                center = Offset(size.width * 0.12f, size.height * 0.10f),
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(colors.tertiary.copy(alpha = blobAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.95f, size.height * 0.45f),
-                    radius = size.width * 0.8f,
-                ),
-                radius = size.width * 0.8f,
-                center = Offset(size.width * 0.95f, size.height * 0.45f),
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(colors.secondary.copy(alpha = blobAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.1f, size.height * 0.88f),
-                    radius = size.width * 0.8f,
-                ),
-                radius = size.width * 0.8f,
-                center = Offset(size.width * 0.1f, size.height * 0.88f),
-            )
-        }
-    }
-    CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -305,8 +242,6 @@ fun SettingsScreen(
         }
 
     }
-    }
-    }
 }
 
 @Composable
@@ -385,15 +320,21 @@ private fun SettingsCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val glassBackdrop = LocalGlassBackdrop.current
-    val shape = RoundedCornerShape(16.dp)
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val glassTint = if (isDark) Color.White.copy(alpha = if (supportsBlur) 0.08f else 0.14f)
-    else Color.White.copy(alpha = if (supportsBlur) 0.45f else 0.8f)
-    val focusColor = MaterialTheme.colorScheme.primary
-
-    val content: @Composable () -> Unit = {
+    Card(
+        modifier  = Modifier
+            .fillMaxWidth()
+            .padding(bottom = bottomMargin)
+            .border(
+                width = if (isFocused) 3.dp else 0.dp,
+                color = if (isFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
+                shape = RoundedCornerShape(12.dp),
+            )
+            .clickable(interactionSource = interactionSource, indication = LocalIndication.current) { onClick() },
+        shape     = RoundedCornerShape(12.dp),
+        colors    = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
         Row(
             modifier          = Modifier
                 .fillMaxWidth()
@@ -435,51 +376,6 @@ private fun SettingsCard(
                         ),
                 )
             }
-        }
-    }
-
-    if (glassBackdrop != null) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = bottomMargin)
-                .drawBackdrop(
-                    backdrop = glassBackdrop,
-                    shape = { shape },
-                    effects = {
-                        vibrancy()
-                        blur(10f.dp.toPx())
-                        lens(10f.dp.toPx(), 14f.dp.toPx())
-                    },
-                    highlight = { Highlight.Default.copy(alpha = 0.5f) },
-                    onDrawSurface = { drawRect(glassTint) },
-                )
-                .then(
-                    if (isFocused) Modifier.border(width = 3.dp, color = focusColor, shape = shape)
-                    else Modifier
-                )
-                .clip(shape)
-                .clickable(interactionSource = interactionSource, indication = LocalIndication.current) { onClick() },
-        ) {
-            content()
-        }
-    } else {
-        Card(
-            modifier  = Modifier
-                .fillMaxWidth()
-                .padding(bottom = bottomMargin)
-                .border(
-                    width = if (isFocused) 3.dp else 0.dp,
-                    color = if (isFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    shape = RoundedCornerShape(12.dp),
-                )
-                .clickable(interactionSource = interactionSource, indication = LocalIndication.current) { onClick() },
-            shape     = RoundedCornerShape(12.dp),
-            colors    = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
-        ) {
-            content()
         }
     }
 }

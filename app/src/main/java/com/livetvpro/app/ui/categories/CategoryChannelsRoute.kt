@@ -1,5 +1,7 @@
 package com.livetvpro.app.ui.categories
 
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.collectAsState
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.clickable
@@ -72,6 +74,7 @@ fun CategoryChannelsRoute(
     searchQuery: String,
     refreshSignal: Int,
     onTitleResolved: (String) -> Unit,
+    onCategoryInfoResolved: (String?, String?) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val viewModel: CategoryChannelsViewModel = hiltViewModel()
@@ -95,6 +98,18 @@ fun CategoryChannelsRoute(
 
     LaunchedEffect(viewModel.categoryName) {
         if (viewModel.categoryName.isNotEmpty()) onTitleResolved(viewModel.categoryName)
+    }
+
+    val headerIconUrl by viewModel.categoryIconUrl.collectAsState()
+    val headerGroups by viewModel.categoryGroups.observeAsState(emptyList())
+
+    LaunchedEffect(categoryId) {
+        categoryId?.let { viewModel.loadCategoryIcon(it) }
+    }
+
+    LaunchedEffect(headerIconUrl, headerGroups) {
+        val subtitle = if (headerGroups.size > 1) "${headerGroups.size - 1} groups" else null
+        onCategoryInfoResolved(headerIconUrl, subtitle)
     }
 
     LaunchedEffect(searchQuery) {

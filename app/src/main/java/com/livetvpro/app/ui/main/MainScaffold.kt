@@ -183,7 +183,6 @@ fun MainScaffold(
     var isTopLevel     by remember { mutableStateOf(true) }
     var categoryTitle  by remember { mutableStateOf<String?>(null) }
     var categoryIconUrl by remember { mutableStateOf<String?>(null) }
-    var categorySubtitle by remember { mutableStateOf<String?>(null) }
 
     val topLevelSet = if (isTvOrDesktop || isTablet) Routes.TV_TOP_LEVEL else Routes.PHONE_TOP_LEVEL
     val tabs        = if (isTvOrDesktop || isTablet) TV_TABS             else PHONE_TABS
@@ -240,7 +239,6 @@ fun MainScaffold(
             if (route != Routes.CATEGORY_CHANNELS) {
                 categoryTitle = null
                 categoryIconUrl = null
-                categorySubtitle = null
             }
             toolbarTitle = resolveTitle(route, categoryTitle)
             isTopLevel   = route in topLevelSet
@@ -300,7 +298,6 @@ fun MainScaffold(
                 isFavoritesRoute = currentRoute == Routes.FAVORITES,
                 showCategoryHeader = currentRoute == Routes.CATEGORY_CHANNELS,
                 titleIconUrl   = categoryIconUrl,
-                titleSubtitle  = categorySubtitle,
                 primaryColor   = Color(primaryColor.takeIf { it != 0 } ?: 0xFF2AABEE.toInt()),
                 onBack         = { activity.onBackPressedDispatcher.onBackPressed() },
                 onSearchToggle = { isSearchActive = !isSearchActive; if (!isSearchActive) searchQuery = "" },
@@ -366,10 +363,7 @@ fun MainScaffold(
                         searchQuery = searchQuery,
                         refreshSignal = refreshSignal,
                         onTitleResolved = { name -> categoryTitle = name },
-                        onCategoryInfoResolved = { icon, sub ->
-                            categoryIconUrl = icon
-                            categorySubtitle = sub
-                        },
+                        onCategoryIconResolved = { icon -> categoryIconUrl = icon },
                     )
                 }
                 composable(Routes.LIVE_EVENTS) {
@@ -682,7 +676,6 @@ private fun PhoneTopBar(
     isFavoritesRoute: Boolean = false,
     showCategoryHeader: Boolean = false,
     titleIconUrl: String? = null,
-    titleSubtitle: String? = null,
     primaryColor: Color,
     onBack: () -> Unit,
     onSearchToggle: () -> Unit,
@@ -735,7 +728,6 @@ private fun PhoneTopBar(
                 if (showCategoryHeader) {
                     CategoryHeaderPill(
                         title = title,
-                        subtitle = titleSubtitle,
                         iconUrl = titleIconUrl,
                         onSurface = onSurface,
                     )
@@ -825,7 +817,6 @@ private fun PhoneTopBar(
 @Composable
 private fun CategoryHeaderPill(
     title: String,
-    subtitle: String?,
     iconUrl: String?,
     onSurface: Color,
 ) {
@@ -861,26 +852,15 @@ private fun CategoryHeaderPill(
             }
         }
         Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text(
-                text = title,
-                maxLines = 1,
-                modifier = Modifier.marqueeIf(true),
-                color = onSurface,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = BergenSans,
-            )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    maxLines = 1,
-                    color = onSurface.copy(alpha = 0.6f),
-                    fontSize = 12.sp,
-                    fontFamily = BergenSans,
-                )
-            }
-        }
+        Text(
+            text = title,
+            maxLines = 1,
+            modifier = Modifier.weight(1f).marqueeIf(true),
+            color = onSurface,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = BergenSans,
+        )
     }
 }
 

@@ -1,5 +1,9 @@
 package com.livetvpro.app.ui.main
 
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.integration.compose.GlideImage
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.animation.AnimatedVisibility as ComposeAnimatedVisibility
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.heightIn
@@ -178,6 +182,8 @@ fun MainScaffold(
     var refreshSignal  by remember { mutableIntStateOf(0) }
     var isTopLevel     by remember { mutableStateOf(true) }
     var categoryTitle  by remember { mutableStateOf<String?>(null) }
+    var categoryIconUrl by remember { mutableStateOf<String?>(null) }
+    var categorySubtitle by remember { mutableStateOf<String?>(null) }
 
     val topLevelSet = if (isTvOrDesktop || isTablet) Routes.TV_TOP_LEVEL else Routes.PHONE_TOP_LEVEL
     val tabs        = if (isTvOrDesktop || isTablet) TV_TABS             else PHONE_TABS
@@ -231,7 +237,11 @@ fun MainScaffold(
             val route = entry.destination.route
             currentRoute = route
          
-            if (route != Routes.CATEGORY_CHANNELS) categoryTitle = null
+            if (route != Routes.CATEGORY_CHANNELS) {
+                categoryTitle = null
+                categoryIconUrl = null
+                categorySubtitle = null
+            }
             toolbarTitle = resolveTitle(route, categoryTitle)
             isTopLevel   = route in topLevelSet
             if (isSearchActive) { isSearchActive = false; searchQuery = "" }
@@ -288,6 +298,9 @@ fun MainScaffold(
                 showRefresh    = showRefreshIcon,
                 showSearch     = currentRoute != Routes.NETWORK_STREAM,
                 isFavoritesRoute = currentRoute == Routes.FAVORITES,
+                showCategoryHeader = currentRoute == Routes.CATEGORY_CHANNELS,
+                titleIconUrl   = categoryIconUrl,
+                titleSubtitle  = categorySubtitle,
                 primaryColor   = Color(primaryColor.takeIf { it != 0 } ?: 0xFF2AABEE.toInt()),
                 onBack         = { activity.onBackPressedDispatcher.onBackPressed() },
                 onSearchToggle = { isSearchActive = !isSearchActive; if (!isSearchActive) searchQuery = "" },
@@ -353,6 +366,10 @@ fun MainScaffold(
                         searchQuery = searchQuery,
                         refreshSignal = refreshSignal,
                         onTitleResolved = { name -> categoryTitle = name },
+                        onCategoryInfoResolved = { icon, sub ->
+                            categoryIconUrl = icon
+                            categorySubtitle = sub
+                        },
                     )
                 }
                 composable(Routes.LIVE_EVENTS) {
@@ -663,6 +680,9 @@ private fun PhoneTopBar(
     showRefresh: Boolean,
     showSearch: Boolean = true,
     isFavoritesRoute: Boolean = false,
+    showCategoryHeader: Boolean = false,
+    titleIconUrl: String? = null,
+    titleSubtitle: String? = null,
     primaryColor: Color,
     onBack: () -> Unit,
     onSearchToggle: () -> Unit,
@@ -712,15 +732,24 @@ private fun PhoneTopBar(
                 enter    = fadeIn(tween(120)),
                 exit     = fadeOut(tween(80)),
             ) {
-                Text(
-                    text       = title,
-                    maxLines = 1,
-                    modifier = Modifier.marqueeIf(true),
-                    color      = onSurface,
-                    fontSize   = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = BergenSans,
-                )
+                if (showCategoryHeader) {
+                    CategoryHeaderPill(
+                        title = title,
+                        subtitle = titleSubtitle,
+                        iconUrl = titleIconUrl,
+                        onSurface = onSurface,
+                    )
+                } else {
+                    Text(
+                        text       = title,
+                        maxLines = 1,
+                        modifier = Modifier.marqueeIf(true),
+                        color      = onSurface,
+                        fontSize   = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = BergenSans,
+                    )
+                }
             }
 
             ComposeAnimatedVisibility(
@@ -787,6 +816,69 @@ private fun PhoneTopBar(
                     )
                 }
                 TopBarActionGroup(actions = actions, tint = onSurface)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalGlideComposeApi::class)
+@Composable
+private fun CategoryHeaderPill(
+    title: String,
+    subtitle: String?,
+    iconUrl: String?,
+    onSurface: Color,
+) {
+    val appIconRes = com.livetvpro.app.utils.AppIconUtils.currentLauncherRoundIcon(
+        androidx.compose.ui.platform.LocalContext.current
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(RoundedCornerShape(26.dp))
+            .background(onSurface.copy(alpha = 0.08f))
+            .padding(start = 6.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(onSurface.copy(alpha = 0.06f))
+        ) {
+            GlideImage(
+                model = iconUrl?.takeIf { it.isNotBlank() },
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                it.diskCacheStrategy(DiskCacheStrategy.RESOURCE)
+                    .override(120, 120)
+                    .placeholder(appIconRes)
+                    .error(appIconRes)
+                    .fallback(appIconRes)
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(
+                text = title,
+                maxLines = 1,
+                modifier = Modifier.marqueeIf(true),
+                color = onSurface,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = BergenSans,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    maxLines = 1,
+                    color = onSurface.copy(alpha = 0.6f),
+                    fontSize = 12.sp,
+                    fontFamily = BergenSans,
+                )
             }
         }
     }

@@ -258,10 +258,12 @@ fun CategoryChannelsScreen(
                                     if (isSelected) MaterialTheme.colorScheme.inverseSurface
                                     else MaterialTheme.colorScheme.surfaceVariant
                                 )
-                                .border(
-                                    width = if (chipFocused) 3.dp else 0.dp,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(corner)
+                                .then(
+                                    if (chipFocused) Modifier.border(
+                                        width = 3.dp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        shape = RoundedCornerShape(corner)
+                                    ) else Modifier
                                 )
                                 .clickable(
                                     interactionSource = chipInteraction,

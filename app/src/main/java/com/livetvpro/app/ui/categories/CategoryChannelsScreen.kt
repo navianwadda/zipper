@@ -30,6 +30,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -236,6 +241,8 @@ fun CategoryChannelsScreen(
                         contentType = { _, _ -> "group" }
                     ) { index, group ->
                         val isSelected = index == activeIndex
+                        val chipInteraction = remember { MutableInteractionSource() }
+                        val chipFocused by chipInteraction.collectIsFocusedAsState()
                         val corner by animateDpAsState(
                             targetValue = if (isSelected) 10.dp else 18.dp,
                             label = "groupChipCorner"
@@ -243,13 +250,24 @@ fun CategoryChannelsScreen(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { selected = isSelected }
                                 .height(36.dp)
                                 .clip(RoundedCornerShape(corner))
                                 .background(
                                     if (isSelected) MaterialTheme.colorScheme.inverseSurface
                                     else MaterialTheme.colorScheme.surfaceVariant
                                 )
-                                .clickable { viewModel.selectGroup(group) }
+                                .border(
+                                    width = if (chipFocused) 3.dp else 0.dp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    shape = RoundedCornerShape(corner)
+                                )
+                                .clickable(
+                                    interactionSource = chipInteraction,
+                                    indication = LocalIndication.current,
+                                    role = Role.Tab
+                                ) { viewModel.selectGroup(group) }
                                 .padding(horizontal = 16.dp)
                         ) {
                             Text(

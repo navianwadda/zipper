@@ -52,6 +52,19 @@ class CategoryChannelsViewModel @Inject constructor(
 
     val categoryName: String = savedStateHandle.get<String>("categoryName") ?: "Channels"
 
+    private val _categoryIconUrl = MutableStateFlow<String?>(null)
+    val categoryIconUrl: StateFlow<String?> = _categoryIconUrl.asStateFlow()
+
+    fun loadCategoryIcon(categoryId: String) {
+        viewModelScope.launch {
+            _categoryIconUrl.value = try {
+                categoryRepository.getCategories().firstOrNull { it.id == categoryId }?.iconUrl
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+
     private val _categoryGroups = MutableLiveData<List<String>>(emptyList())
     val categoryGroups: LiveData<List<String>> = _categoryGroups
 

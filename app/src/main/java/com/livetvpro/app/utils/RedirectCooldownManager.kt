@@ -101,12 +101,12 @@ class RedirectCooldownManager @Inject constructor(
     }
 
     fun resetSessionCounts() {
-        prefs.edit()
-            .putInt(KEY_TOTAL_CLICKS, 0)
-            .apply()
-        val allKeys = prefs.all.keys.filter { it.startsWith(KEY_PAGE_CLICKS_PREFIX) }
+        val pageKeys = prefs.all.keys.filter { it.startsWith(KEY_PAGE_CLICKS_PREFIX) }
+        val totalClicks = prefs.getInt(KEY_TOTAL_CLICKS, 0)
+        if (totalClicks == 0 && pageKeys.isEmpty()) return
         val editor = prefs.edit()
-        allKeys.forEach { editor.remove(it) }
+        if (totalClicks != 0) editor.putInt(KEY_TOTAL_CLICKS, 0)
+        pageKeys.forEach { editor.remove(it) }
         editor.apply()
     }
 }

@@ -109,6 +109,7 @@ import com.livetvpro.app.ui.categories.CategoryChannelsRoute
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.livetvpro.app.ui.components.ComposeFloatingNav
+import com.livetvpro.app.ui.components.SafeMarqueeText
 import com.livetvpro.app.ui.deviceid.DeviceIdScreen
 import com.livetvpro.app.ui.dialogs.CrashLoggerDialogHost
 import com.livetvpro.app.ui.dialogs.SupportDialogHost
@@ -852,14 +853,16 @@ private fun CategoryHeaderPill(
             }
         }
         Spacer(Modifier.width(10.dp))
-        Text(
+        SafeMarqueeText(
             text = title,
-            maxLines = 1,
-            modifier = Modifier.weight(1f).marqueeIf(true),
+            modifier = Modifier.weight(1f),
             color = onSurface,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = BergenSans,
+            velocity = 60.dp,
+            initialDelayMillis = 0,
+            repeatDelayMillis = 0,
         )
     }
 }

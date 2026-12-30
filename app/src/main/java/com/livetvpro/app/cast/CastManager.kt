@@ -116,14 +116,26 @@ object CastManager {
         _routeAvailable.value = state != CastState.NO_DEVICES_AVAILABLE
     }
 
+    private val initExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    @Volatile private var initStarted = false
+
     fun init(context: Context) {
-        if (castContext != null) return
-        val ctx = runCatching { CastContext.getSharedInstance(context.applicationContext) }.getOrNull() ?: return
-        castContext = ctx
-        castReady = true
-        ctx.sessionManager.addSessionManagerListener(sessionListener, CastSession::class.java)
-        ctx.addCastStateListener(castStateListener)
-        ctx.sessionManager.currentCastSession?.takeIf { it.isConnected }?.let { onConnected(it) }
+        if (castContext != null || initStarted) return
+        initStarted = true
+        try {
+            CastContext.getSharedInstance(context.applicationContext, initExecutor)
+                .addOnSuccessListener { ctx ->
+                    if (castContext != null) return@addOnSuccessListener
+                    castContext = ctx
+                    castReady = true
+                    ctx.sessionManager.addSessionManagerListener(sessionListener, CastSession::class.java)
+                    ctx.addCastStateListener(castStateListener)
+                    ctx.sessionManager.currentCastSession?.takeIf { it.isConnected }?.let { onConnected(it) }
+                }
+                .addOnFailureListener { initStarted = false }
+        } catch (e: Exception) {
+            initStarted = false
+        }
     }
 
     fun isAvailable(): Boolean = castReady
